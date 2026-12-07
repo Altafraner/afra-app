@@ -28,7 +28,7 @@ Instead, send an email to the security team. You SHOULD encrypt your email using
 OpenPGP if possible. You SHOULD send your email to all members listed below.
 
 - [mail@johann-hoepfner.de](mailto:mail@johann-hoepfner.de), public key:
-  [FF87638F553F96A91D512A8588DD2BB2F6178E40](https://keys.openpgp.org/search?q=FF87638F553F96A91D512A8588DD2BB2F6178E40)
+  [606FD357C96A78571667EE95E1CA99BD2E4E9EF6](https://keys.openpgp.org/search?q=606FD357C96A78571667EE95E1CA99BD2E4E9EF6)
 - [r.schlossarek@verein-der-altafraner.de](mailto:r.schlossarek@verein-der-altafraner.de), public key:
   [6D9B89D76823736196F1D4DB4204A60CE7C54E5D](https://keys.openpgp.org/search?q=6D9B89D76823736196F1D4DB4204A60CE7C54E5D)
 

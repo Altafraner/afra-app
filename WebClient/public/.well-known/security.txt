@@ -1,6 +1,6 @@
 # We recommend contacting all parties listed below.
 Contact: mailto:mail@johann-hoepfner.de
-Encryption: https://keys.openpgp.org/search?q=FF87638F553F96A91D512A8588DD2BB2F6178E40
+Encryption: https://keys.openpgp.org/search?q=606FD357C96A78571667EE95E1CA99BD2E4E9EF6
 
 Contact: mailto:r.schlossarek@verein-der-altafraner.de
 Encryption: https://keys.openpgp.org/search?q=6D9B89D76823736196F1D4DB4204A60CE7C54E5D
