@@ -45,7 +45,7 @@ function submit() {
         <template #body>
             <div class="flex flex-col gap-4">
                 <UFormField label="Bezeichnung">
-                    <UInput v-model="state.bezeichnung" class="w-full"/>
+                    <UInput v-model="state.bezeichnung" class="w-full" />
                 </UFormField>
                 <UFormField label="Start">
                     <ADateTimePicker

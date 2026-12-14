@@ -3,13 +3,7 @@ import { AttendanceStudentStatus } from '@/Attendance/models/attendance.ts';
 
 type ProfundumQuartal = 'Q1' | 'Q2' | 'Q3' | 'Q4';
 type Wochentag =
-    | 'Sunday'
-    | 'Monday'
-    | 'Tuesday'
-    | 'Wednesday'
-    | 'Thursday'
-    | 'Friday'
-    | 'Saturday';
+    'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
 
 export interface ProfundumFachbereich {
     id: string;
