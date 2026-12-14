@@ -3,10 +3,18 @@ import App from './App.vue';
 import router from './router/index';
 import ui from '@nuxt/ui/vue-plugin';
 import { createPinia } from 'pinia';
-import lucideIcons from '@iconify-json/lucide/icons.json';
-import { addCollection } from '@iconify/vue';
+const lucideIcons = import('@iconify-json/lucide/icons.json');
+import { addAPIProvider, addCollection } from '@iconify/vue';
 
-addCollection(lucideIcons);
+addAPIProvider('', { resources: [''] });
+
+lucideIcons
+    .then((res) => {
+        addCollection(res);
+    })
+    .catch((e) => {
+        console.error('Could not load icons', e);
+    });
 
 const pinia = createPinia();
 const app = createApp(App);
