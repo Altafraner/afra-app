@@ -13,35 +13,35 @@
         "format": "prettier --write src/"
     },
     "dependencies": {
-        "@iconify-json/lucide": "^1.2.166",
+        "@iconify-json/lucide": "^1.2.168",
         "@microsoft/signalr": "^11.0.0",
-        "@nuxt/ui": "^4.13.2",
+        "@nuxt/ui": "^4.13.3",
         "@tailwindcss/vite": "^4.3.5",
         "@vueuse/core": "^15.1.0",
         "@vueuse/integrations": "^15.1.0",
         "dompurify": "^3.5.1",
         "mande": "^2.0.10",
-        "marked": "^18.4.1",
-        "pinia": "^4.1.0",
+        "marked": "^18.4.2",
+        "pinia": "^4.1.1",
         "sortablejs": "^1.15.7",
         "tailwindcss": "^4.3.5",
-        "vue": "^3.5.47",
-        "vue-router": "^5.7.1"
+        "vue": "^3.5.48",
+        "vue-router": "^5.7.5"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@types/node": "^26.6.12",
         "@unplugin-pwa/vite": "^0.0.13",
-        "@vitejs/plugin-vue": "^6.1.1",
+        "@vitejs/plugin-vue": "^6.1.2",
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^10.17.0",
         "eslint-plugin-vue": "^10.13.0",
         "magicast": "^0.5.5",
         "npm-run-all2": "^9.1.0",
         "prettier": "^3.10.3",
-        "vite": "^8.4.3",
+        "vite": "^8.4.4",
         "vite-plugin-vue-devtools": "^8.2.1",
         "vue-eslint-parser": "^10.5.1",
-        "vue-tsc": "^3.4.1"
+        "vue-tsc": "^3.4.3"
     }
 }
