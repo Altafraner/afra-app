@@ -451,10 +451,28 @@ async function copyToken(token) {
 }
 
 const slotOptions = computed(() => [
-    { value: 0, label: 'Alle Slots' },
+    {
+        value: 0,
+        label: 'Alle Slots',
+        badge:
+            ranked.value.length < minGesamtWuensche.value
+                ? {
+                      color: 'warning',
+                      icon: 'i-lucide-triangle-exclamation-point',
+                      variant: 'solid',
+                  }
+                : undefined,
+    },
     ...katalog.value.offeneSlotIds.map((id) => ({
         value: id,
         label: formatSlotId(id),
+        badge: unterversorgteSlots.value.some((s) => s[0] === id)
+            ? {
+                  color: 'warning',
+                  icon: 'i-lucide-triangle-exclamation-point',
+                  variant: 'solid',
+              }
+            : undefined,
     })),
 ]);
 
