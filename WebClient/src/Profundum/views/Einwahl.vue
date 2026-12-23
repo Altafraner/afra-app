@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, ref, watch } from 'vue';
+import { computed, h, ref, shallowRef, watch } from 'vue';
 import { mande } from 'mande';
 import { useSortable } from '@vueuse/integrations/useSortable';
 import { parseDate } from '@internationalized/date';
@@ -9,6 +9,7 @@ import { convertMarkdownToHtml } from '@/composables/markdown';
 import EinwahlSingleProfundum from '@/Profundum/components/EinwahlSingleProfundum.vue';
 import { formatSlotId } from '@/helpers/formatters.ts';
 import { useIntervalFn, watchDebounced } from '@vueuse/core';
+import { moveFilteredArrayElementGenerator } from '@/helpers/list.ts';
 
 const navItems = [
     {
@@ -114,8 +115,6 @@ const zusatzangabenZusammenfassung = computed(() => {
         return ['Keine Zusatzangaben.'];
     }
 });
-
-useSortable('.ranked-list', ranked, { animation: 150, handle: '.drag-handle' });
 
 let hydrating = false;
 
@@ -322,20 +321,9 @@ function addToRanked(definitionId) {
     ranked.value.push(definitionId);
 }
 
-function removeFromRanked(index) {
+function removeFromRanked(definitionId) {
+    const index = ranked.value.indexOf(definitionId);
     ranked.value.splice(index, 1);
-}
-
-function moveUp(index) {
-    if (index === 0) return;
-    const [item] = ranked.value.splice(index, 1);
-    ranked.value.splice(index - 1, 0, item);
-}
-
-function moveDown(index) {
-    if (index === ranked.value.length - 1) return;
-    const [item] = ranked.value.splice(index, 1);
-    ranked.value.splice(index + 1, 0, item);
 }
 
 const partnerApi = mande('/api/profundum/sus/partner');
@@ -462,6 +450,54 @@ async function copyToken(token) {
     toast.add({ color: 'success', title: 'Code kopiert' });
 }
 
+const slotOptions = computed(() => [
+    { value: 0, label: 'Alle Slots' },
+    ...katalog.value.offeneSlotIds.map((id) => ({
+        value: id,
+        label: formatSlotId(id),
+    })),
+]);
+
+const slotSelected = shallowRef(0);
+
+const filteredRanked = computed({
+    get() {
+        return ranked.value.filter((r) => {
+            if (slotSelected.value === 0) return true;
+            const element = optionenById.value.get(r);
+            return element.slotIds.includes(slotSelected.value);
+        });
+    },
+    set() {},
+});
+
+const filteredVerfuegbareOptionen = computed(() =>
+    verfuegbareOptionen.value.filter(
+        (v) => slotSelected.value === 0 || v.slotIds.includes(slotSelected.value),
+    ),
+);
+
+const moveFunction = moveFilteredArrayElementGenerator(ranked, filteredRanked);
+
+useSortable('.ranked-list', ranked, {
+    animation: 150,
+    handle: '.drag-handle',
+    onEnd: (e) => {
+        e.preventDefault();
+        moveFunction(e.oldIndex, e.newIndex);
+    },
+});
+
+function moveUp(index) {
+    if (index === 0) return;
+    moveFunction(index, index - 1);
+}
+
+function moveDown(index) {
+    if (index === filteredRanked.value.length - 1) return;
+    moveFunction(index, index + 1);
+}
+
 async function startup() {
     await Promise.all([get(), loadPartnerData()]);
 }
@@ -492,127 +528,132 @@ const lernvertragItems = [
 <template>
     <nav-breadcrumb :items="navItems" />
 
-    <h1>Profundums-Einwahl</h1>
+    <div class="prosa">
+        <h1>Profundums-Einwahl</h1>
 
-    <h2>Hinweise</h2>
+        <h2>Hinweise</h2>
 
-    <UAlert color="info" icon="i-lucide-info" title="Hinweis">
-        <template #description>
-            <p class="mt-0">Bitte lese dir die folgenden Hinweise aufmerksam durch.</p>
-            <p class="mb-0">
-                Sie erklären den Prozess der Einwahl sowie notwendige Kriterien, die du erfüllen
-                musst, damit deine Wünsche berücksichtigt werden können.
+        <UAlert color="info" icon="i-lucide-info" title="Hinweis">
+            <template #description>
+                <p class="mt-0">Bitte lese dir die folgenden Hinweise aufmerksam durch.</p>
+                <p class="mb-0">
+                    Sie erklären den Prozess der Einwahl sowie notwendige Kriterien, die du
+                    erfüllen musst, damit deine Wünsche berücksichtigt werden können.
+                </p>
+            </template>
+        </UAlert>
+
+        <template v-if="katalog.fixiert.length > 0">
+            <h3>Bereits festgelegte Belegungen</h3>
+
+            <p>
+                Hier siehst du, welche Belegungen für dich bereits hinterlegt sind. Du kannst
+                diese nicht ändern. Solltes du mit den Belegungen nicht einverstanden sein,
+                melde dich bitte bei der Verantwortlichen Person für die Profundumseinwahl.
             </p>
-        </template>
-    </UAlert>
 
-    <template v-if="katalog.fixiert.length > 0">
-        <h3>Bereits festgelegte Belegungen</h3>
+            <UTable
+                :columns="[
+                    { header: 'Slot', accessorFn: (data) => formatSlotId(data.slotId) },
+                    { header: 'Angebot', accessorKey: 'bezeichnung' },
+                ]"
+                :data="fixiertSorted"
+                :ui="{
+                    td: 'p-2',
+                    th: 'p-2',
+                }"
+            >
+            </UTable>
+        </template>
+
+        <h3>Auswahlverfahren</h3>
 
         <p>
-            Hier siehst du, welche Belegungen für dich bereits hinterlegt sind. Du kannst diese
-            nicht ändern. Solltes du mit den Belegungen nicht einverstanden sein, melde dich
-            bitte bei der Verantwortlichen Person für die Profundumseinwahl.
+            Unten siehst du eine Liste mit den für dich verfügbaren Angeboten. Aus diesen kannst
+            du über das <UIcon class="inline-block" name="i-lucide-plus" /> Plus Angebote
+            auswählen, die du dir wünschst.
         </p>
 
-        <UTable
-            :columns="[
-                { header: 'Slot', accessorFn: (data) => formatSlotId(data.slotId) },
-                { header: 'Angebot', accessorKey: 'bezeichnung' },
-            ]"
-            :data="fixiertSorted"
-            :ui="{
-                td: 'p-2',
-                th: 'p-2',
-            }"
-        >
-        </UTable>
-    </template>
+        <p>
+            Mit den Knöpfen <UIcon class="inline-block" name="i-lucide-arrow-up" /> Hoch und
+            <UIcon class="inline-block" name="i-lucide-arrow-down" /> Runter kannst du eine
+            Rangfolge deiner Wünsche erstellen. Wünsche weiter oben in der Liste werden dabei
+            eher beachtet, als Wünsche weiter unten. Bei Profunda die du nicht in deine
+            Wunschliste aufnimmst gehen wir davon aus, dass du diese nicht belegen willst.
+        </p>
 
-    <h3>Auswahlverfahren</h3>
+        <p>
+            Für jedes Profundum kannst du über den
+            <UIcon class="inline-block" name="i-lucide-info" /> Info-Knopf oder aus dem
+            <em>Profundarium</em>
+            weitere Infos erhalten.
+        </p>
 
-    <p>
-        Unten siehst du eine Liste mit den für dich verfügbaren Angeboten. Aus diesen kannst du
-        über das <UIcon class="inline-block" name="i-lucide-plus" /> Plus Angebote auswählen,
-        die du dir wünschst.
-    </p>
+        <UAlert icon="i-lucide-info" title="Mindestanzahlen beachten">
+            <template #description>
+                <p class="mt-0">
+                    Damit alle eine Chance haben in Angebote zu kommen, die sie sich gewünscht
+                    haben, musst du mindestens eine bestimmte Anzahl an Angeboten in deine
+                    Wunschliste aufnehmen.
+                </p>
+                <p>Das sind</p>
+                <ul>
+                    <li>
+                        Mindestens
+                        <strong>{{ minGesamtWuensche }} Profunda insgesamt</strong> und
+                    </li>
+                    <li>
+                        Mindestens
+                        <strong
+                            >{{ katalog.minWuenschePerSlot }} Profunda für jeden Slot,</strong
+                        >
+                        für den du dich einwählen musst.
+                    </li>
+                </ul>
+                <p class="mb-0">
+                    Weitere Einschränkungen, insbesondere zu <strong>Profilprofunda</strong>,
+                    werden dir möglicherweise unten, oder nachdem du auf "abgeben" geklickt
+                    hast, angezeigt. Nimm in diesem Fall bitte entsprechende Änderungen vor und
+                    versuche es erneut.
+                </p>
+            </template>
+        </UAlert>
 
-    <p>
-        Mit den Knöpfen <UIcon class="inline-block" name="i-lucide-arrow-up" /> Hoch und
-        <UIcon class="inline-block" name="i-lucide-arrow-down" /> Runter kannst du eine
-        Rangfolge deiner Wünsche erstellen. Wünsche weiter oben in der Liste werden dabei eher
-        beachtet, als Wünsche weiter unten. Bei Profunda die du nicht in deine Wunschliste
-        aufnimmst gehen wir davon aus, dass du diese nicht belegen willst.
-    </p>
+        <p>
+            Für manche Profunda hast du die Möglichkeit eine
+            <strong>Partner:in zu wählen</strong>. Nutze dazu den
+            <UIcon class="inline-block" name="i-lucide-user" /> Person-Knopf. Wenn du eine
+            Partner:in hast, dann sollte eine:r von euch beiden dort einen Partner:innen-Code
+            generieren. Diesen muss die andere Partner:in dann eingeben. Nur, wenn ein Code
+            eingegeben wurde, können wir euren Wunsch berücksichtigen, zusammen eingewählt zu
+            werden.
+        </p>
 
-    <p>
-        Für jedes Profundum kannst du über den
-        <UIcon class="inline-block" name="i-lucide-info" /> Info-Knopf oder aus dem
-        <em>Profundarium</em>
-        weitere Infos erhalten.
-    </p>
+        <h3>Auswertung</h3>
 
-    <UAlert icon="i-lucide-info" title="Mindestanzahlen beachten">
-        <template #description>
-            <p class="mt-0">
-                Damit alle eine Chance haben in Angebote zu kommen, die sie sich gewünscht
-                haben, musst du mindestens eine bestimmte Anzahl an Angeboten in deine
-                Wunschliste aufnehmen.
-            </p>
-            <p>Das sind</p>
-            <ul>
-                <li>
-                    Mindestens
-                    <strong>{{ minGesamtWuensche }} Profunda insgesamt</strong> und
-                </li>
-                <li>
-                    Mindestens
-                    <strong>{{ katalog.minWuenschePerSlot }} Profunda für jeden Slot,</strong>
-                    für den du dich einwählen musst.
-                </li>
-            </ul>
-            <p class="mb-0">
-                Weitere Einschränkungen, insbesondere zu <strong>Profilprofunda</strong>, werden
-                dir möglicherweise unten, oder nachdem du auf "abgeben" geklickt hast,
-                angezeigt. Nimm in diesem Fall bitte entsprechende Änderungen vor und versuche
-                es erneut.
-            </p>
-        </template>
-    </UAlert>
+        <p>
+            Nach dem Zeitfenster zur Einwahl berechnen wir aus den abgegebenen Wünschen eine
+            Belegung, die eure Präferenzen bestmöglich berücksichtigt. Falls es dich
+            interessiert, kannst du
+            <a
+                class="text-blue-500 hover:underline cursor-pointer dark:text-blue-300"
+                href="https://github.com/Altafraner/afra-app"
+                target="_blank"
+                >im Quellcode dieses Programms</a
+            >
+            sogar nachlesen, wie wir das machen.
+        </p>
 
-    <p>
-        Für manche Profunda hast du die Möglichkeit eine <strong>Partner:in zu wählen</strong>.
-        Nutze dazu den <UIcon class="inline-block" name="i-lucide-user" /> Person-Knopf. Wenn du
-        eine Partner:in hast, dann sollte eine:r von euch beiden dort einen Partner:innen-Code
-        generieren. Diesen muss die andere Partner:in dann eingeben. Nur, wenn ein Code
-        eingegeben wurde, können wir euren Wunsch berücksichtigen, zusammen eingewählt zu
-        werden.
-    </p>
+        <p>
+            Solange du deine Wünsche fristgerecht abgibst, spielt es keine Rolle, ob du deine
+            Wünsche früher oder später als deine Mitschüler:innen abgibst.
+        </p>
 
-    <h3>Auswertung</h3>
-
-    <p>
-        Nach dem Zeitfenster zur Einwahl berechnen wir aus den abgegebenen Wünschen eine
-        Belegung, die eure Präferenzen bestmöglich berücksichtigt. Falls es dich interessiert,
-        kannst du
-        <a
-            class="text-blue-500 hover:underline cursor-pointer dark:text-blue-300"
-            href="https://github.com/Altafraner/afra-app"
-            target="_blank"
-            >im Quellcode dieses Programms</a
-        >
-        sogar nachlesen, wie wir das machen.
-    </p>
-
-    <p>
-        Solange du deine Wünsche fristgerecht abgibst, spielt es keine Rolle, ob du deine
-        Wünsche früher oder später als deine Mitschüler:innen abgibst.
-    </p>
-
-    <p>
-        Die berechnete Belegung bildet dann die Grundlage für die letztendliche Entscheidung
-        über die Einwahlergebnise, die von den verantwortlichen Lehrer:innen getroffen wird.
-    </p>
+        <p>
+            Die berechnete Belegung bildet dann die Grundlage für die letztendliche Entscheidung
+            über die Einwahlergebnise, die von den verantwortlichen Lehrer:innen getroffen wird.
+        </p>
+    </div>
 
     <USeparator class="my-6" size="lg" />
 
@@ -801,9 +842,10 @@ const lernvertragItems = [
         />
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-1 gap-6 mb-4">
+    <div class="grid grid-cols-1 md:grid-cols-1 gap-6 mb-4 mt-12">
+        <UTabs :items="slotOptions" v-model="slotSelected" />
         <div>
-            <h3 class="flex items-center gap-2">
+            <h3 class="flex items-center gap-2 mt-0">
                 Deine Rangfolge
                 <UBadge v-if="draftBusy" color="secondary">Speichert…</UBadge>
                 <UBadge
@@ -820,7 +862,7 @@ const lernvertragItems = [
                 class="ranked-list gap-2 list-none pl-0 grid grid-cols-[auto_auto_1fr_auto_auto_auto_auto_auto_auto] auto-rows-fr"
             >
                 <EinwahlSingleProfundum
-                    v-for="(id, index) in ranked"
+                    v-for="(id, index) in filteredRanked"
                     :key="id"
                     :angebot="optionenById.get(id)"
                     :has-partner="wunschByDefinition.get(id) != null"
@@ -845,7 +887,7 @@ const lernvertragItems = [
                 class="gap-2 list-none pl-0 grid grid-cols-[auto_auto_1fr_auto_auto_auto_auto_auto_auto] auto-rows-fr"
             >
                 <EinwahlSingleProfundum
-                    v-for="option in verfuegbareOptionen"
+                    v-for="option in filteredVerfuegbareOptionen"
                     :key="option.definitionId"
                     :angebot="option"
                     :has-partner="wunschByDefinition.get(option.definitionId) != null"
@@ -856,7 +898,7 @@ const lernvertragItems = [
                 />
             </ul>
             <div
-                v-if="verfuegbareOptionen.length === 0"
+                v-if="filteredVerfuegbareOptionen.length === 0"
                 class="w-full text-center text-muted text-sm"
             >
                 Keine weiteren Profunda verfügbar.
@@ -1040,7 +1082,7 @@ const lernvertragItems = [
 </template>
 
 <style scoped>
-h3 {
+.prosa h3 {
     margin-top: calc(6 * var(--spacing));
 }
 </style>

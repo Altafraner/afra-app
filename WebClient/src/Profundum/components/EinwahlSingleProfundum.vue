@@ -90,7 +90,7 @@ defineEmits([
             icon="i-lucide-x"
             variant="ghost"
             class="col-9"
-            @click="$emit('removeFromRanked', index)"
+            @click="$emit('removeFromRanked', angebot.definitionId)"
         />
         <UButton
             v-else
